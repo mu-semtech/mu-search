@@ -2,6 +2,7 @@
 ## Unreleased
 **Fixes**
 - correctly store uuid for nested documents
+- `attachments_path_base` (config and `ATTACHMENTS_PATH_BASE`) was ignored, the default `/share` was always used
 
 :boom: **Breaking**
 - Change mount point of `update-handler.store` to `/data` instead of `/config`

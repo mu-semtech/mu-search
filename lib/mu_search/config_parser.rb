@@ -33,7 +33,8 @@ module MuSearch
         { name: "persist_indexes", parser: :parse_boolean },
         { name: "enable_raw_dsl_endpoint", parser: :parse_boolean },
         { name: "automatic_index_updates", parser: :parse_boolean },
-        { name: "attachments_path_base", parser: :parse_string },
+        # documented as attachments_path_base, used internally as attachment_path_base
+        { name: "attachments_path_base", parser: :parse_string, key: :attachment_path_base },
         { name: "common_terms_cutoff_frequency", parser: :parse_float },
         { name: "update_wait_interval_minutes", parser: :parse_float },
         { name: "number_of_threads", parser: :parse_integer },
@@ -42,7 +43,7 @@ module MuSearch
       ].each do |setting|
         name = setting[:name]
         value = self.send(setting[:parser], ENV[name.upcase], json_config[name])
-        config[name.to_sym] = value unless value.nil?
+        config[setting[:key] || name.to_sym] = value unless value.nil?
       end
 
       self.validate_config(json_config)
