@@ -3,8 +3,6 @@ require 'json'
 require 'yaml'
 require 'sinatra'
 require 'request_store'
-require 'webrick'
-require_relative 'lib/rackup_input_fix.rb'
 
 require_relative 'lib/mu.rb'
 require_relative 'lib/sparql-client.rb'
@@ -25,16 +23,11 @@ require_relative 'lib/mu_search/json_api.rb'
 require_relative 'lib/mu_search/query_validator.rb'
 
 ##
-# WEBrick setup
+# Request limits are configured on Puma, see puma.rb and scripts/start.sh
 ##
-max_uri_length = ENV["MAX_REQUEST_URI_LENGTH"].to_i > 0 ? ENV["MAX_REQUEST_URI_LENGTH"].to_i : 10240
-Mu::log.info("SETUP") { "Set WEBrick MAX_URI_LENGTH to #{max_uri_length}" }
-WEBrick::HTTPRequest.send(:remove_const, :MAX_URI_LENGTH) if defined?(WEBrick::HTTPRequest::MAX_URI_LENGTH)
-WEBrick::HTTPRequest.const_set("MAX_URI_LENGTH", max_uri_length)
-max_header_length = ENV["MAX_REQUEST_HEADER_LENGTH"].to_i > 0 ? ENV["MAX_REQUEST_HEADER_LENGTH"].to_i : 1024000
-Mu::log.info("SETUP") { "Set WEBrick MAX_HEADER_LENGTH to #{max_header_length}" }
-WEBrick::HTTPRequest.send(:remove_const, :MAX_HEADER_LENGTH) if defined?(WEBrick::HTTPRequest::MAX_HEADER_LENGTH)
-WEBrick::HTTPRequest.const_set("MAX_HEADER_LENGTH", max_header_length)
+if ENV["MAX_REQUEST_HEADER_LENGTH"].to_s != ""
+  Mu::log.warn("SETUP") { "MAX_REQUEST_HEADER_LENGTH is no longer supported. Puma allows request headers of at most 112KB in total and 80KB per header." }
+end
 max_yaml_size = ENV["MAX_YAML_SIZE"].to_i > 0 ? ENV["MAX_YAML_SIZE"].to_i : 20_000_000
 Psych::Parser.code_point_limit= max_yaml_size
 
@@ -47,8 +40,8 @@ end
 ##
 configure do
   set :environment, (ENV['RACK_ENV'] || 'production').downcase.to_sym
-  set :bind, '0.0.0.0'
-  set :port, 80
+  # the app is started by Puma through config.ru, not by Sinatra itself
+  set :run, false
 end
 
 helpers Mu::Helpers

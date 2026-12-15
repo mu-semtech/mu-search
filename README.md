@@ -1150,8 +1150,11 @@ The same log levels as the [mu-ruby-template](https://github.com/mu-semtech/mu-r
 ### Environment variables
 This section gives an overview of all options that are configurable via environment variables. The options that can be configured in the `config.json` file as well are not repeated here. This list contains options that can only be configured via environment variables.
 
-- **MAX_REQUEST_URI_LENGTH** : maximum length of an incoming request URL. Defaults to 10240.
-- **MAX_REQUEST_HEADER_LENGTH** : maximum length of the headers of an incoming request. Defaults to 1024000.
+- **MAX_REQUEST_URI_LENGTH** : maximum length of an incoming request URL. Defaults to 10240. Longer requests are rejected with status 400. Also sets the maximum length of the path and the query string, unless `PUMA_REQUEST_PATH_MAX_LENGTH` or `PUMA_QUERY_STRING_MAX_LENGTH` are set.
+- **PUMA_MIN_THREADS** / **PUMA_MAX_THREADS** : minimum and maximum number of threads handling requests. Default to 4 and 16. Keep the maximum at or below `CONNECTION_POOL_SIZE` (default 20), requests that can't get a connection to Elasticsearch or the triplestore within 3 seconds fail. Requests that arrive while all threads are busy are queued.
+- **PUMA_PERSISTENT_TIMEOUT** : seconds an idle keep-alive connection is kept open. Defaults to 20.
+
+The headers of a request can be at most 112KB in total and 80KB per header. This can't be configured, `MAX_REQUEST_HEADER_LENGTH` is no longer supported.
 - **MAXIMUM_FILE_SIZE** : maximum size in bytes of files to extract and index content from. Defaults to 209715200.
 - **ELASTIC_READ_TIMEOUT** : timeout in seconds of requests to Elasticsearch. Defaults to 180.
 - **MAX_YAML_SIZE**: Set the code point limit for the psych yaml parser (in bytes), affects the maximum queue size that can be stored (and read). defaults to 20_000_000 bytes.

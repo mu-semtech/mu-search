@@ -1,8 +1,7 @@
 source 'https://rubygems.org'
 
 gem 'sinatra', '~> 4.1'
-gem 'rackup', '~> 2.2'
-gem 'webrick', '~> 1.9'
+gem 'puma', '~> 8.2'
 gem 'request_store', '~> 1.7'
 gem 'sparql-client', '~> 3.3'
 gem 'rexml', '~> 3.4' # required by sparql-client, not declared as a dependency
