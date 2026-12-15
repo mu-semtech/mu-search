@@ -3,6 +3,7 @@ require 'securerandom'
 require 'uri'
 require 'sparql/client'
 require 'request_store'
+require_relative 'mu/logger_scopes'
 require_relative 'mu/sparql_escape'
 
 ##
