@@ -1,6 +1,12 @@
+require 'bundler/setup'
+require 'json'
+require 'yaml'
+require 'sinatra'
+require 'request_store'
 require 'webrick'
 require_relative 'lib/rackup_input_fix.rb'
 
+require_relative 'lib/mu.rb'
 require_relative 'lib/mu/logger_scopes.rb'
 require_relative 'lib/sparql-client.rb'
 require_relative 'lib/mu_search/sparql.rb'
@@ -37,9 +43,46 @@ Mu::log.formatter = proc do |severity, datetime, progname, msg|
   "#{severity} [\##{$$}] #{progname} -- #{msg}\n"
 end
 
+##
+# Sinatra setup
+##
+configure do
+  set :environment, (ENV['RACK_ENV'] || 'production').downcase.to_sym
+  set :bind, '0.0.0.0'
+  set :port, 80
+end
+
+helpers Mu::Helpers
 helpers MuSearch::JsonApi
 helpers MuSearch::AuthorizationUtils
 helpers MuSearch::QueryValidator
+
+use Rack::RewindableInput::Middleware
+use RequestStore::Middleware
+
+# Parse the JSON body and keep the mu headers of the request,
+# so Mu::SPARQL::Client can forward them.
+before do
+  begin
+    request.body.rewind
+    @json_body = JSON.parse request.body.read
+  rescue StandardError
+    # request doesn't have a JSON body
+  end
+  RequestStore.store[:mu_session_id] = request.env['HTTP_MU_SESSION_ID']
+  RequestStore.store[:mu_call_id] = request.env['HTTP_MU_CALL_ID']
+  RequestStore.store[:mu_auth_allowed_groups] = request.env['HTTP_MU_AUTH_ALLOWED_GROUPS']
+  RequestStore.store[:mu_auth_used_groups] = request.env['HTTP_MU_AUTH_USED_GROUPS']
+end
+
+# Return the authorization groups that were used to answer the request
+after do
+  { 'mu-auth-allowed-groups' => :mu_auth_allowed_groups,
+    'mu-auth-used-groups' => :mu_auth_used_groups }.each do |header, key|
+    value = RequestStore.store[key]
+    headers header => value if value && headers[header].nil?
+  end
+end
 
 before do
   request.path_info.chomp!('/')

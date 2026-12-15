@@ -7,9 +7,12 @@
 - fix update threads hanging forever when their first Elasticsearch request fails (e.g. deleting a document that isn't indexed), which stopped index updates
 - fix update handler using only one of its threads when a delta queued several updates at once
 - `attachments_path_base` (config and `ATTACHMENTS_PATH_BASE`) was ignored, the default `/share` was always used
+- pin `json` to 2.x: `json` 3 breaks the Elasticsearch client, which made the service hang on startup
 
 **Other**
-- bump mu-jruby-template to 3.3.3 (Java 21)
+- no longer based on `semtech/mu-jruby-template`, the parts of the template that are used are now part of mu-search
+- run on Java 21 (`jruby:9.4-jdk21`) instead of Java 8
+- dependencies are locked in `Gemfile.lock`
 
 :boom: **Breaking**
 - Change mount point of `update-handler.store` to `/data` instead of `/config`
