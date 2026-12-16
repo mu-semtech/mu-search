@@ -9,17 +9,17 @@ class Logger
     if progname.nil?
       progname = @progname
     end
+    # without a block, progname holds the message: don't cache it as a scope
+    if message.nil? && !block_given?
+      message = progname
+      progname = @progname
+    end
     # Monkey patch: take log level per scope into account
     unless in_scope? progname, severity
       return true
     end
-    if message.nil?
-      if block_given?
-        message = yield
-      else
-        message = progname
-        progname = @progname
-      end
+    if message.nil? && block_given?
+      message = yield
     end
     @logdev.write(
       format_message(format_severity(severity), Time.now, progname, message))

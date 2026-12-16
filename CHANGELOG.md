@@ -2,6 +2,8 @@
 ## Unreleased
 **Fixes**
 - correctly store uuid for nested documents
+- fix thread leak under load (`unable to create new native thread`)
+- fix memory leak in log scope handling
 - `attachments_path_base` (config and `ATTACHMENTS_PATH_BASE`) was ignored, the default `/share` was always used
 
 :boom: **Breaking**
