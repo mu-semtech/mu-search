@@ -1,5 +1,8 @@
 # Changelog
 ## Unreleased
+**Fixes**
+- fix thread leak under load (`unable to create new native thread`)
+- fix memory leak in log scope handling
 
 ## v0.12.1
 **Fixes**
