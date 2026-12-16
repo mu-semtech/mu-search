@@ -3,11 +3,9 @@
 # JRuby has no global interpreter lock, so a single process with a thread
 # pool is used (Puma's cluster mode is not available on JRuby).
 
-# Each request is handled by one thread. Requests that hit Elasticsearch or
-# the triplestore claim a connection from a pool of CONNECTION_POOL_SIZE
-# (default 20) connections, shared with the update handler threads.
-# Keep the maximum number of threads at or below the pool size,
-# otherwise requests wait for a free connection and may time out.
+# Each request is handled by one thread. Request, update handler and delta
+# handler threads share the connection pools; by default the pools are sized
+# for all of them (see ConfigParser.connection_pool_size).
 min_threads = Integer(ENV.fetch('PUMA_MIN_THREADS', 4))
 max_threads = Integer(ENV.fetch('PUMA_MAX_THREADS', 16))
 threads min_threads, max_threads

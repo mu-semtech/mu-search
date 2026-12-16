@@ -1,4 +1,5 @@
 require_relative './index_definition.rb'
+require_relative './update_handler.rb'
 
 module MuSearch
   module ConfigParser
@@ -18,7 +19,6 @@ module MuSearch
         number_of_threads: 1,
         enable_raw_dsl_endpoint: false,
         prefixes: {},
-        connection_pool_size: 20,
         delta_batch_size: 100,
       }
 
@@ -46,6 +46,8 @@ module MuSearch
         config[setting[:key] || name.to_sym] = value unless value.nil?
       end
 
+      config[:connection_pool_size] = self.connection_pool_size(config)
+
       self.validate_config(json_config)
 
       # the following settings can only be configured via the json file
@@ -58,6 +60,23 @@ module MuSearch
       config[:type_definitions] = Hash[MuSearch::IndexDefinition.from_json_config(json_config["types"], config[:prefixes])]
 
       config
+    end
+
+    # Request threads, update handler threads and the delta handler all claim a
+    # connection from the same pools, give each of them one by default.
+    def self.connection_pool_size(config)
+      request_threads = Integer(ENV.fetch('PUMA_MAX_THREADS', 16))
+      update_threads = config[:number_of_threads] > 0 ? config[:number_of_threads] : MuSearch::UpdateHandler::DEFAULT_NUMBER_OF_THREADS
+      needed = request_threads + update_threads + 2 # delta handler and one spare
+      configured = config[:connection_pool_size]
+      if configured.nil?
+        needed
+      else
+        if configured < needed
+          Mu::log.warn("CONFIG_PARSER") { "connection_pool_size #{configured} is smaller than the #{needed} threads that use it (#{request_threads} request, #{update_threads} update, delta handler and one spare): requests can fail waiting for a connection" }
+        end
+        configured
+      end
     end
 
     def self.parse_string(*possible_values)

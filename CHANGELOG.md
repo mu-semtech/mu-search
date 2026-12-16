@@ -15,6 +15,7 @@
 - dependencies are locked in `Gemfile.lock`
 - serve requests with Puma instead of WEBrick, with a bounded thread pool (`PUMA_MIN_THREADS`, `PUMA_MAX_THREADS`)
 - request URLs longer than `MAX_REQUEST_URI_LENGTH` are rejected with status 400 instead of 414
+- `connection_pool_size` defaults to the number of threads using the pools (`PUMA_MAX_THREADS` + `number_of_threads` + 2) instead of 20
 
 :boom: **Breaking**
 - Change mount point of `update-handler.store` to `/data` instead of `/config`
