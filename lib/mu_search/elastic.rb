@@ -2,22 +2,15 @@ require 'elasticsearch'
 require 'faraday/typhoeus'
 require 'connection_pool'
 
-# monkeypatch "authentic product check"" in client
+# Skip the client's product check: older Elasticsearch 7 backends don't send
+# the x-elastic-product header. Errors are raised as usual; retrying the request
+# here made a failing first request (e.g. a 404 on delete) loop forever.
 module ElasticsearchMonkeyPatch
   private
 
   def verify_elasticsearch(*args, &block)
-    while not @verified do
-      sleep 1
-      begin
-        response = @transport.perform_request(*args, &block)
-        response.headers['x-elastic-product'] = 'Elasticsearch'
-        @verified = true
-      rescue StandardError => e
-        Mu::log.debug("SETUP") { "no reaction from elastic, retrying..." }
-        next
-      end
-    end
+    response = @transport.perform_request(*args, &block)
+    @verified = true
     response
   end
 end
