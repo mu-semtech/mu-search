@@ -6,6 +6,9 @@
 - fix memory leak in log scope handling
 - `attachments_path_base` (config and `ATTACHMENTS_PATH_BASE`) was ignored, the default `/share` was always used
 
+**Other**
+- bump mu-jruby-template to 3.3.3 (Java 21)
+
 :boom: **Breaking**
 - Change mount point of `update-handler.store` to `/data` instead of `/config`
 - Change mount point of files to `/share` instead of `/data`
