@@ -4,6 +4,9 @@
 - fix thread leak under load (`unable to create new native thread`)
 - fix memory leak in log scope handling
 
+**Other**
+- bump mu-jruby-template to 3.3.3 (Java 21)
+
 ## v0.12.1
 **Fixes**
 - correctly store uuid for nested documents
