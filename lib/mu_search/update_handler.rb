@@ -57,7 +57,6 @@ module MuSearch
     # type should be either :update or :delete
     def add(subject, index_type, type)
       @mutex.synchronize do
-        was_empty = @queue.empty?
         # Add subject to queue if an update for the same subject hasn't been scheduled before
         if !@subject_map.has_key? subject
           @logger.debug("UPDATE HANDLER") { "Add update for subject <#{subject}> to queue" }
@@ -66,9 +65,8 @@ module MuSearch
           @logger.debug("UPDATE HANDLER") { "Update for subject <#{subject}> already scheduled" }
         end
         @subject_map[subject].add(index_type)
-        # Only signal when the queue was empty, as runners are already
-        # waiting with a timeout when there are items in the queue
-        @condition.signal if was_empty
+        # wake an idle runner for every update, not only the first one
+        @condition.signal
       end
     end
 
