@@ -1,7 +1,7 @@
 require 'webrick'
 require_relative 'lib/rackup_input_fix.rb'
 
-require_relative 'lib/logger.rb'
+require_relative 'lib/mu/logger_scopes.rb'
 require_relative 'lib/sparql-client.rb'
 require_relative 'lib/mu_search/sparql.rb'
 require_relative 'lib/mu_search/authorization_utils.rb'

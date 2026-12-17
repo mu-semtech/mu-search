@@ -1,6 +1,6 @@
 require 'logger'
 require 'stringio'
-require_relative '../lib/logger'
+require_relative '../lib/mu/logger_scopes'
 require_relative '../lib/rackup_input_fix'
 
 RSpec.describe Logger do
