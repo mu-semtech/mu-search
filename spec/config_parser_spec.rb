@@ -36,11 +36,13 @@ RSpec.describe MuSearch::ConfigParser do
     file&.unlink
   end
 
+  ENV_VARS = %w[ATTACHMENTS_PATH_BASE PUMA_MAX_THREADS NUMBER_OF_THREADS CONNECTION_POOL_SIZE].freeze
+
   around do |example|
-    original = ENV.delete('ATTACHMENTS_PATH_BASE')
+    original = ENV_VARS.to_h { |name| [name, ENV.delete(name)] }
     example.run
   ensure
-    original.nil? ? ENV.delete('ATTACHMENTS_PATH_BASE') : ENV['ATTACHMENTS_PATH_BASE'] = original
+    original.each { |name, value| value.nil? ? ENV.delete(name) : ENV[name] = value }
   end
 
   describe 'attachments_path_base' do
@@ -57,6 +59,28 @@ RSpec.describe MuSearch::ConfigParser do
       ENV['ATTACHMENTS_PATH_BASE'] = '/from-env'
       config = base_config.merge("attachments_path_base" => "/files")
       expect(parse(config)[:attachment_path_base]).to eq('/from-env')
+    end
+  end
+
+  describe 'connection_pool_size' do
+    it 'defaults to a connection for every request and update thread, the delta handler and a spare' do
+      expect(parse(base_config)[:connection_pool_size]).to eq(16 + 1 + 2)
+    end
+
+    it 'follows PUMA_MAX_THREADS and number_of_threads' do
+      ENV['PUMA_MAX_THREADS'] = '8'
+      expect(parse(base_config.merge("number_of_threads" => 6))[:connection_pool_size]).to eq(8 + 6 + 2)
+    end
+
+    it 'counts the default number of update threads when number_of_threads is 0' do
+      expect(parse(base_config.merge("number_of_threads" => 0))[:connection_pool_size])
+        .to eq(16 + MuSearch::UpdateHandler::DEFAULT_NUMBER_OF_THREADS + 2)
+    end
+
+    it 'keeps a configured size, also when it is smaller' do
+      expect(parse(base_config.merge("connection_pool_size" => 10))[:connection_pool_size]).to eq(10)
+      ENV['CONNECTION_POOL_SIZE'] = '50'
+      expect(parse(base_config)[:connection_pool_size]).to eq(50)
     end
   end
 end

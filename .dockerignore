@@ -1,0 +1,8 @@
+.git
+.gitignore
+.woodpecker
+*~
+Dockerfile
+rfcs
+testing
+vector_poc

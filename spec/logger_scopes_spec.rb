@@ -1,7 +1,6 @@
 require 'logger'
 require 'stringio'
 require_relative '../lib/mu/logger_scopes'
-require_relative '../lib/rackup_input_fix'
 
 RSpec.describe Logger do
   let(:out) { StringIO.new }
@@ -39,43 +38,5 @@ RSpec.describe Logger do
 
   it 'accepts a call without message or block' do
     expect { logger.info }.not_to raise_error
-  end
-end
-
-RSpec.describe Rackup::Handler::WEBrick::Input do
-  Request = Struct.new(:chunks) do
-    def body
-      chunks.each { |chunk| yield chunk }
-    end
-  end
-
-  def input_for(*chunks)
-    described_class.new(Request.new(chunks))
-  end
-
-  it 'lets the reader fiber finish once the body is read' do
-    input = input_for('abc', 'def')
-    expect(input.read).to eq('abcdef')
-    expect(input.instance_variable_get(:@reader)).to be_nil
-  end
-
-  it 'keeps IO semantics at end of stream' do
-    input = input_for('abc')
-    input.read
-    expect(input.read).to eq('')
-    expect(input.read(3)).to be_nil
-  end
-
-  it 'supports partial reads' do
-    input = input_for('abc', 'def')
-    expect(input.read(2)).to eq('ab')
-    expect(input.read).to eq('cdef')
-    expect(input.instance_variable_get(:@reader)).to be_nil
-  end
-
-  it 'handles an empty body' do
-    input = input_for
-    expect(input.read).to eq('')
-    expect(input.instance_variable_get(:@reader)).to be_nil
   end
 end

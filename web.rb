@@ -1,7 +1,10 @@
-require 'webrick'
-require_relative 'lib/rackup_input_fix.rb'
+require 'bundler/setup'
+require 'json'
+require 'yaml'
+require 'sinatra'
+require 'request_store'
 
-require_relative 'lib/mu/logger_scopes.rb'
+require_relative 'lib/mu.rb'
 require_relative 'lib/sparql-client.rb'
 require_relative 'lib/mu_search/sparql.rb'
 require_relative 'lib/mu_search/authorization_utils.rb'
@@ -20,16 +23,11 @@ require_relative 'lib/mu_search/json_api.rb'
 require_relative 'lib/mu_search/query_validator.rb'
 
 ##
-# WEBrick setup
+# Request limits are configured on Puma, see puma.rb and scripts/start.sh
 ##
-max_uri_length = ENV["MAX_REQUEST_URI_LENGTH"].to_i > 0 ? ENV["MAX_REQUEST_URI_LENGTH"].to_i : 10240
-Mu::log.info("SETUP") { "Set WEBrick MAX_URI_LENGTH to #{max_uri_length}" }
-WEBrick::HTTPRequest.send(:remove_const, :MAX_URI_LENGTH) if defined?(WEBrick::HTTPRequest::MAX_URI_LENGTH)
-WEBrick::HTTPRequest.const_set("MAX_URI_LENGTH", max_uri_length)
-max_header_length = ENV["MAX_REQUEST_HEADER_LENGTH"].to_i > 0 ? ENV["MAX_REQUEST_HEADER_LENGTH"].to_i : 1024000
-Mu::log.info("SETUP") { "Set WEBrick MAX_HEADER_LENGTH to #{max_header_length}" }
-WEBrick::HTTPRequest.send(:remove_const, :MAX_HEADER_LENGTH) if defined?(WEBrick::HTTPRequest::MAX_HEADER_LENGTH)
-WEBrick::HTTPRequest.const_set("MAX_HEADER_LENGTH", max_header_length)
+if ENV["MAX_REQUEST_HEADER_LENGTH"].to_s != ""
+  Mu::log.warn("SETUP") { "MAX_REQUEST_HEADER_LENGTH is no longer supported. Puma allows request headers of at most 112KB in total and 80KB per header." }
+end
 max_yaml_size = ENV["MAX_YAML_SIZE"].to_i > 0 ? ENV["MAX_YAML_SIZE"].to_i : 20_000_000
 Psych::Parser.code_point_limit= max_yaml_size
 
@@ -37,9 +35,46 @@ Mu::log.formatter = proc do |severity, datetime, progname, msg|
   "#{severity} [\##{$$}] #{progname} -- #{msg}\n"
 end
 
+##
+# Sinatra setup
+##
+configure do
+  set :environment, (ENV['RACK_ENV'] || 'production').downcase.to_sym
+  # the app is started by Puma through config.ru, not by Sinatra itself
+  set :run, false
+end
+
+helpers Mu::Helpers
 helpers MuSearch::JsonApi
 helpers MuSearch::AuthorizationUtils
 helpers MuSearch::QueryValidator
+
+use Rack::RewindableInput::Middleware
+use RequestStore::Middleware
+
+# Parse the JSON body and keep the mu headers of the request,
+# so Mu::SPARQL::Client can forward them.
+before do
+  begin
+    request.body.rewind
+    @json_body = JSON.parse request.body.read
+  rescue StandardError
+    # request doesn't have a JSON body
+  end
+  RequestStore.store[:mu_session_id] = request.env['HTTP_MU_SESSION_ID']
+  RequestStore.store[:mu_call_id] = request.env['HTTP_MU_CALL_ID']
+  RequestStore.store[:mu_auth_allowed_groups] = request.env['HTTP_MU_AUTH_ALLOWED_GROUPS']
+  RequestStore.store[:mu_auth_used_groups] = request.env['HTTP_MU_AUTH_USED_GROUPS']
+end
+
+# Return the authorization groups that were used to answer the request
+after do
+  { 'mu-auth-allowed-groups' => :mu_auth_allowed_groups,
+    'mu-auth-used-groups' => :mu_auth_used_groups }.each do |header, key|
+    value = RequestStore.store[key]
+    headers header => value if value && headers[header].nil?
+  end
+end
 
 before do
   request.path_info.chomp!('/')

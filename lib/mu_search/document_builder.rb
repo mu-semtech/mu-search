@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require '/usr/src/app/sinatra_template/utils' # provided by template
 require_relative './property_definition'
 module MuSearch
   ##

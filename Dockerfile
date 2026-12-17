@@ -1,8 +1,15 @@
-FROM semtech/mu-jruby-template:3.3.3
+FROM jruby:9.4-jdk21
 
 LABEL maintainer="redpencil <info@redpencil.io>"
 
-ENV USE_LEGACY_UTILS=false
+# netbase provides /etc/protocols and /etc/services, used by the JVM networking stack
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends netbase \
+  && rm -rf /var/lib/apt/lists/*
+
+ENV RACK_ENV=production
+ENV JRUBY_OPTIONS=""
+ENV MU_SPARQL_ENDPOINT="http://database:8890/sparql"
 # 200MB
 ENV MAXIMUM_FILE_SIZE="209715200"
 # seconds
@@ -18,3 +25,14 @@ ENV LOG_SCOPE_INDEXING="info"
 ENV LOG_SCOPE_SEARCH="warn"
 ENV LOG_SCOPE_SPARQL="warn"
 ENV LOG_SCOPE_ELASTICSEARCH="error"
+
+WORKDIR /app
+
+COPY Gemfile Gemfile.lock ./
+RUN bundle install
+
+COPY . .
+
+EXPOSE 80
+
+CMD ["/app/scripts/start.sh"]

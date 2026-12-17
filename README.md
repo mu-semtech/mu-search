@@ -1107,7 +1107,7 @@ This section gives an overview of all configurable options in the search configu
 - (*) **batch_size** : number of documents loaded from the RDF store and indexed together in a single batch. Defaults to 100.
 - (*) **max_batches** : maximum number of batches to index. May result in an incomplete index and should therefore only be used during development. Defaults to 1.
 - (*) **number_of_threads** : number of threads to use during indexing. Defaults to 1.
-- (*) **connection_pool_size** : number of connections in the SPARQL/Elasticsearch/Tika connection pools. Defaults to 20. Typically increased up to 200 on systems with heavy load.
+- (*) **connection_pool_size** : number of connections in the SPARQL/Elasticsearch/Tika connection pools. Request threads, update handler threads and the delta handler share these pools, so it defaults to `PUMA_MAX_THREADS` + `number_of_threads` + 2 (19 with the defaults). A smaller value logs a warning: threads that can't get a connection within 3 seconds fail.
 - (*) **update_wait_interval_minutes** : number of minutes to wait before applying an update. Allows to prevent duplicate updates of the same documents. Defaults to 1.
 - (*) **common_terms_cutoff_frequency** : [REMOVED] default cutoff frequency for a [Common terms query](https://www.elastic.co/guide/en/elasticsearch/reference/current/query-dsl-common-terms-query.html). This parameter was removed by elastic search and is now ignored [supported search methods](#supported-search-methods).
 - (*) **enable_raw_dsl_endpoint** : flag to enable the [raw Elasticsearch DSL endpoint](#api). This endpoint is disabled by default for security reasons.
@@ -1150,8 +1150,11 @@ The same log levels as the [mu-ruby-template](https://github.com/mu-semtech/mu-r
 ### Environment variables
 This section gives an overview of all options that are configurable via environment variables. The options that can be configured in the `config.json` file as well are not repeated here. This list contains options that can only be configured via environment variables.
 
-- **MAX_REQUEST_URI_LENGTH** : maximum length of an incoming request URL. Defaults to 10240.
-- **MAX_REQUEST_HEADER_LENGTH** : maximum length of the headers of an incoming request. Defaults to 1024000.
+- **MAX_REQUEST_URI_LENGTH** : maximum length of an incoming request URL. Defaults to 10240. Longer requests are rejected with status 400. Also sets the maximum length of the path and the query string, unless `PUMA_REQUEST_PATH_MAX_LENGTH` or `PUMA_QUERY_STRING_MAX_LENGTH` are set.
+- **PUMA_MIN_THREADS** / **PUMA_MAX_THREADS** : minimum and maximum number of threads handling requests. Default to 4 and 16. The default `connection_pool_size` follows the maximum. Requests that arrive while all threads are busy are queued.
+- **PUMA_PERSISTENT_TIMEOUT** : seconds an idle keep-alive connection is kept open. Defaults to 20.
+
+The headers of a request can be at most 112KB in total and 80KB per header. This can't be configured, `MAX_REQUEST_HEADER_LENGTH` is no longer supported.
 - **MAXIMUM_FILE_SIZE** : maximum size in bytes of files to extract and index content from. Defaults to 209715200.
 - **ELASTIC_READ_TIMEOUT** : timeout in seconds of requests to Elasticsearch. Defaults to 180.
 - **MAX_YAML_SIZE**: Set the code point limit for the psych yaml parser (in bytes), affects the maximum queue size that can be stored (and read). defaults to 20_000_000 bytes.
