@@ -5,6 +5,7 @@
 - fix thread leak under load (`unable to create new native thread`)
 - fix memory leak in log scope handling
 - fix update threads hanging forever when their first Elasticsearch request fails (e.g. deleting a document that isn't indexed), which stopped index updates
+- fix update handler using only one of its threads when a delta queued several updates at once
 - `attachments_path_base` (config and `ATTACHMENTS_PATH_BASE`) was ignored, the default `/share` was always used
 
 **Other**
